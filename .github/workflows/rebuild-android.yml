@@ -345,9 +345,10 @@ jobs:
             mv /tmp/clt/cmdline-tools "$SDK/cmdline-tools/latest"
           fi
           chmod +x "$SDK/cmdline-tools/latest/bin/"* || true
-          JAVA11=$(find /Applications/Unity/PlaybackEngines/AndroidPlayer/OpenJDK -name java -type f | head -1)
-          export JAVA_HOME=$(dirname "$(dirname "$JAVA11")")
-          "$JAVA11" -version 2>&1 | head -1 || true
+          # java:pkg 未带 JDK,用 runner 自带 Temurin 17
+          export JAVA_HOME="${JAVA_HOME_17_arm64:-$JAVA_HOME_17_X64}"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          java -version 2>&1 | head -1
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null 2>&1 || true
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "platforms;android-33" "build-tools;33.0.2" > /dev/null 2>&1 || true
           ls "$SDK" | head -8
