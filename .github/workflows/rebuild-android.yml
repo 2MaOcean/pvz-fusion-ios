@@ -247,16 +247,7 @@ jobs:
           using System.IO;
           public static class CIPrepareAndroid {
               public static void PrepareAndBuild() {
-                  // JDK 路径(runner Temurin 17;Unity 的 key 是 AndroidJdkRoot)
-                  var jdk17 = System.Environment.GetEnvironmentVariable("JAVA_HOME_17_arm64");
-                  if (!string.IsNullOrEmpty(jdk17)) {
-                      jdk17 = jdk17.TrimEnd('/');
-                      if (!jdk17.EndsWith("/Home")) jdk17 = jdk17 + "/Home";
-                      EditorPrefs.SetString("AndroidJdkRoot", jdk17);
-                      EditorPrefs.SetString("JdkRoot", jdk17);
-                      Debug.Log("[CI] AndroidJdkRoot=" + EditorPrefs.GetString("AndroidJdkRoot"));
-                  }
-                  // 不配置 keystore:Unity 对未指定签名的 Android build 自动使用 debug 签名
+                  // JDK:Unity 自带 OpenJDK 11 + cmdline-tools v8(工作流步骤已就位)
                   PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
                   // il2cpp 必须显式指定目标架构(否则 "Target architecture not specified")
                   PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
