@@ -330,6 +330,7 @@ jobs:
             done
             # pkg 重新整装(会恢复 OpenJDK;幂等,AndroidPlayer 已有文件被覆盖)
             sudo installer -pkg /tmp/android-restore.pkg -target / || true
+            sudo chown -R "$(whoami)" /Applications/Unity/PlaybackEngines/AndroidPlayer
           fi
           # cmdline-tools v8(8512546)= 最后一个支持 Java 11 的版本
           mkdir -p "$SDK/cmdline-tools"
