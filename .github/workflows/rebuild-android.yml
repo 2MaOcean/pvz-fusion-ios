@@ -38,6 +38,23 @@ jobs:
         run: |
           set -x
           if [ -d "/Applications/Unity/PlaybackEngines/AndroidPlayer" ]; then
+            echo "Android 支持已安装"; exit 0
+          fi
+          [ -d "/Applications/Unity/Unity.app" ] || { echo "FATAL: Unity 编辑器不存在且缓存未命中"; exit 1; }
+          BASE="https://download.unity3d.com/download_unity/${UNITY_CHANGESET}"
+          # tar.xz 对该版本 404,直接用 pkg(含 SDK/NDK/JDK)
+          for i in 1 2 3 4; do
+            curl -sL --retry 3 --retry-all-errors -C - \
+              -o /tmp/android.pkg "$BASE/MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-${UNITY_VERSION}.pkg" && break
+            sleep 15
+          done
+          file /tmp/android.pkg | grep -q "zlib\|Mach-O\|data" || { echo "bad pkg"; head -c 200 /tmp/android.pkg; exit 1; }
+          sudo installer -pkg /tmp/android.pkg -target /
+          ls /Applications/Unity/PlaybackEngines/AndroidPlayer/ | head -5
+      - name: 安装 Android Build Support(编辑器在场即可)
+        run: |
+          set -x
+          if [ -d "/Applications/Unity/PlaybackEngines/AndroidPlayer" ]; then
             echo "Android 支持已安装"; ls /Applications/Unity/PlaybackEngines/AndroidPlayer/ | head -3; exit 0
           fi
           [ -d "/Applications/Unity/Unity.app" ] || { echo "FATAL: Unity 编辑器不存在且缓存未命中"; exit 1; }
@@ -279,12 +296,13 @@ jobs:
           # 恢复 Unity 原版 OpenJDK 11(之前被 symlink 实验覆盖)
           if [ ! -x "/Applications/Unity/PlaybackEngines/AndroidPlayer/OpenJDK/bin/java" ] && [ ! -f "/Applications/Unity/PlaybackEngines/AndroidPlayer/OpenJDK/Contents/Home/bin/java" ]; then
             BASE="https://download.unity3d.com/download_unity/${UNITY_CHANGESET}"
-            for i in 1 2 3; do
-              curl -sL --retry 3 --retry-all-errors -C - -o /tmp/android.tar.xz \
-                "$BASE/MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-${UNITY_VERSION}.tar.xz" && break
+            for i in 1 2 3 4; do
+              curl -sL --retry 3 --retry-all-errors -C - -o /tmp/android-restore.pkg \
+                "$BASE/MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-${UNITY_VERSION}.pkg" && break
               sleep 10
             done
-            sudo tar xJf /tmp/android.tar.xz -C /Applications/Unity/PlaybackEngines/ AndroidPlayer/OpenJDK
+            # pkg 重新整装(会恢复 OpenJDK;幂等,AndroidPlayer 已有文件被覆盖)
+            sudo installer -pkg /tmp/android-restore.pkg -target / || true
           fi
           # cmdline-tools v8(8512546)= 最后一个支持 Java 11 的版本
           mkdir -p "$SDK/cmdline-tools"
