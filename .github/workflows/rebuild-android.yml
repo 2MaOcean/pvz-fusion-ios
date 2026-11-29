@@ -210,19 +210,38 @@ jobs:
           cat Packages/manifest.json | head -40
           A=Assets/ThirdParty
           mkdir -p "$A/spine" "$A/unitask" "$A/sfb"
-          for TRY in 1 2 3; do
-            git clone --depth 1 --filter=blob:none --sparse --branch 4.1 \
-              https://github.com/EsotericSoftware/spine-runtimes /tmp/spine 2>&1 | tail -1 && break
-            rm -rf /tmp/spine; sleep 10
+          for TRY in 1 2 3 4 5; do
+            if git clone --depth 1 --filter=blob:none --sparse --branch 4.1 \
+              https://github.com/EsotericSoftware/spine-runtimes /tmp/spine > /tmp/spine-clone.log 2>&1; then
+              echo "spine clone ok (try $TRY)"; break
+            fi
+            tail -2 /tmp/spine-clone.log; rm -rf /tmp/spine; sleep 15
           done
+          # fallback: gh-proxy codeload(整分支包)
+          if [ ! -d /tmp/spine ]; then
+            curl -sL --retry 3 --retry-all-errors -o /tmp/spine-41.tar.gz \
+              "https://gh-proxy.com/https://codeload.github.com/EsotericSoftware/spine-runtimes/tar.gz/refs/heads/4.1" || true
+            mkdir -p /tmp/spine-x && tar xzf /tmp/spine-41.tar.gz -C /tmp/spine-x 2>/dev/null || true
+            SD=$(find /tmp/spine-x -maxdepth 1 -type d -name "spine-runtimes*" | head -1)
+            [ -n "$SD" ] && mv "$SD" /tmp/spine && echo "spine via codeload ok"
+          fi
           (cd /tmp/spine && git sparse-checkout set spine-unity/Assets/Spine spine-csharp/src 2>&1 | tail -1)
           cp -R /tmp/spine/spine-unity/Assets/Spine/Runtime/* "$A/spine/" 2>/dev/null || true
           cp -R /tmp/spine/spine-csharp/src/* "$A/spine/" 2>/dev/null || true
           find "$A/spine" -name "*.asmdef*" -delete
-          for TRY in 1 2 3; do
-            git clone --depth 1 --branch 2.5.10 https://github.com/Cysharp/UniTask /tmp/unitask-repo 2>&1 | tail -1 && break
-            rm -rf /tmp/unitask-repo; sleep 10
+          for TRY in 1 2 3 4 5; do
+            if git clone --depth 1 --branch 2.5.10 https://github.com/Cysharp/UniTask /tmp/unitask-repo > /tmp/ut-clone.log 2>&1; then
+              echo "unitask clone ok (try $TRY)"; break
+            fi
+            tail -2 /tmp/ut-clone.log; rm -rf /tmp/unitask-repo; sleep 15
           done
+          if [ ! -d /tmp/unitask-repo ]; then
+            curl -sL --retry 3 --retry-all-errors -o /tmp/ut.tar.gz \
+              "https://gh-proxy.com/https://codeload.github.com/Cysharp/UniTask/tar.gz/refs/tags/2.5.10" || true
+            mkdir -p /tmp/ut-x && tar xzf /tmp/ut.tar.gz -C /tmp/ut-x 2>/dev/null || true
+            SD=$(find /tmp/ut-x -maxdepth 1 -type d -name "UniTask*" | head -1)
+            [ -n "$SD" ] && mv "$SD" /tmp/unitask-repo && echo "unitask via codeload ok"
+          fi
           cp -R /tmp/unitask-repo/src/UniTask/Assets/Plugins/UniTask/Runtime/* "$A/unitask/"
           find "$A/unitask" -name "*.asmdef*" -delete
           grep -rl 'UNITASK_WEBREQUEST_SUPPORT' "$A/unitask/" 2>/dev/null | while read -r f; do
@@ -230,10 +249,19 @@ jobs:
               sed -i 's/#if ENABLE_UNITYWEBREQUEST && (!UNITY_2019_1_OR_NEWER || UNITASK_WEBREQUEST_SUPPORT)/#if ENABLE_UNITYWEBREQUEST/' "$f"
             rm -f "$f.bak"
           done
-          for TRY in 1 2 3; do
-            git clone --depth 1 https://github.com/yasirkula/UnitySimpleFileBrowser /tmp/sfb-repo 2>&1 | tail -1 && break
-            rm -rf /tmp/sfb-repo; sleep 10
+          for TRY in 1 2 3 4 5; do
+            if git clone --depth 1 https://github.com/yasirkula/UnitySimpleFileBrowser /tmp/sfb-repo > /tmp/sfb-clone.log 2>&1; then
+              echo "sfb clone ok (try $TRY)"; break
+            fi
+            tail -2 /tmp/sfb-clone.log; rm -rf /tmp/sfb-repo; sleep 15
           done
+          if [ ! -d /tmp/sfb-repo ]; then
+            curl -sL --retry 3 --retry-all-errors -o /tmp/sfb.tar.gz \
+              "https://gh-proxy.com/https://codeload.github.com/yasirkula/UnitySimpleFileBrowser/tar.gz/refs/heads/master" || true
+            mkdir -p /tmp/sfb-x && tar xzf /tmp/sfb.tar.gz -C /tmp/sfb-x 2>/dev/null || true
+            SD=$(find /tmp/sfb-x -maxdepth 1 -type d -name "UnitySimpleFileBrowser*" | head -1)
+            [ -n "$SD" ] && mv "$SD" /tmp/sfb-repo && echo "sfb via codeload ok"
+          fi
           cp -R /tmp/sfb-repo/Plugins/SimpleFileBrowser/* "$A/sfb/"
           find "$A/sfb" -name "*.asmdef*" -delete
           cat > "$A/spine/spine-unity.asmdef" <<'EOF'
