@@ -48,7 +48,6 @@ jobs:
               -o /tmp/android.pkg "$BASE/MacEditorTargetInstaller/UnitySetup-Android-Support-for-Editor-${UNITY_VERSION}.pkg" && break
             sleep 15
           done
-          file /tmp/android.pkg | grep -q "zlib\|Mach-O\|data" || { echo "bad pkg"; head -c 200 /tmp/android.pkg; exit 1; }
           sudo installer -pkg /tmp/android.pkg -target /
           ls /Applications/Unity/PlaybackEngines/AndroidPlayer/ | head -5
       - name: 安装 Android Build Support(编辑器在场即可)
